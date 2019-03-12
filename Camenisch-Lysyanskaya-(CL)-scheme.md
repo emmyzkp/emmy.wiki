@@ -29,11 +29,50 @@ to each student.
 
 University has its own key pair comprised of a public and secret key. It plays the role of an organization, meaning that when a student connects to the University, a new `Org` from `anauth/cl/org.go` is instantiated behind the scenes, responsible for issuing the credential.
 
-First, a student needs to create a master secret key:
+## Setting up the server 
+University needs to set up a server.
 
-```
-masterSecret := pubKey.GenerateUserMasterSecret() // pubKey is University public key
-```
+## Setting up the client
+In order to use anonymous credentials for authentication, each student needs to set up the client in order to communicate with university's server.
+1. The student creates a client for connecting to the university's server.
+    ```go
+    // establish a secure gRPC connection to the server
+    conn, err := anauth.GetConnection("uni.server.com",
+        anauth.WithCACert(tlsCertBytes)
+    ) 
+    // handle error
+    client := cl.NewClient(conn)
+    ```
+2. The student uses the client created in the previous step to retrieve public parameters of the scheme from the university. 
+    ```go
+    params, err := client.GetPublicParams() // contact university for public parameters
+    // handle error
+
+    pubKey := params.PubKey       // university's public key
+    schemeParams := params.Config // configuration of anonymous credential scheme that needs to match between 
+                                  // server and clients
+    rawCred := params.RawCred     // contains structure of the anonymous credential   
+    ```
+2. The student derives her master secret key:
+    ```go
+    secret := pubKey.GenerateUserMasterSecret() // pubKey is University public key
+    ```
+3. The student fills in her data into the `rawCred` she obtained from the university's server. The raw credential is configured in a way that prevents the student from setting attributes unsupported by the university, or from setting values of unknown types for supported attributes (thus error handling must always be in place).
+    ```go
+     name, _ := rc.GetAttr("name") // handle error
+     _ = name.UpdateValue("Jane")  // handle error
+    
+     gender, _ := rc.GetAttr("gender") // handle error
+     _ = gender.UpdateValue("F")       // handle error
+
+     age, _ := rc.GetAttr("age") // handle error
+     _ = age.UpdateValue(50)     // handle error
+	
+     status, _ := rc.GetAttr("status")   // handle error
+     _ = status.UpdateValue("graduated") // handle error
+	
+    ```
+4. The student creates an instance of `cl.CredManager` that will manage the anonymous credential.
 
 Now let's say variables `name`, `gender`, `age`, `studentStatus` contain big integer (`*big.Int`) representations for name, gender,
 age, studentStatus (different types of attributes will be supported in the future - string, date, enum). 
@@ -50,12 +89,6 @@ credManager, err := cl.NewCredManager(params, pubKey, masterSecret, knownAttrs, 
 
 Note that `committedAttrs` and `hiddentAttrs` are empty - these are needed for attributes for which the organization
 should know only commitments or nothing at all.
-
-Now a student instantiates a communication client:
-
-```
-client, err := NewCLClient(testGrpcClientConn)
-```
 
 Student now asks for credential:
 
