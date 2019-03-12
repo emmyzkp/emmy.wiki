@@ -1,32 +1,33 @@
 # A brief overview of the scheme
 
-There are public parameters _Z_, _S_, _R1_, ... , _Rl_.
+There are public parameters _Z_, _S_, _R<sub>1</sub>_, ... , _R<sub>l</sub>_.
 
 1. Issuer (of a credential) computes _Q_ based on the public parameters, user attributes and random _v_:
-   ```
-    Q = (Z / (R1^attr1 * ... * Rl^attrl * S^v)
-    ```
+
+    _Q = Z / (R<sub>1</sub><sup>attr<sub>1</sub></sup> * ... * R<sub>l</sub><sup>attr<sub>l</sub></sup> * S<sup>v</sup>)_
 2. Issuer then chooses random prime _e_ (which is as public key in RSA algorithm), computes _d_ such that:
-    ```
-    x^(e*d) = x (mod n)
-    ```
+    
+    _x<sup>(e*d)</sup> = x (mod n)_
 3. Issuer then computes _A_ (as in RSA signature):
-    ```
-    A = Q^d
-    ```
+
+    _A = Q<sup>d</sup>_
 4. The credential in the form of a triplet _(A, e, v)_ is then given to a user.
 5. The organization that checks the validation of a user's credential checks whether:
-    ```
-    A^e = Q = (Z / (R1^attr1 * ... * Rl^attrl * S^v) 
-    ```
+
+    _A<sup>e</sup> = Q = Z / (R<sub>1</sub><sup>attr<sub>1</sub></sup> * ... * R<sub>l</sub><sup>attr<sub>l</sub></sup> * S<sup>v</sup>)_ 
 6. If only a subset of attributes are revealed, zero-knowledge proof is applied - on the right side of the equation only a subset of attributes is known, thus the user needs to prove the knowledge of attributes such that the equation holds.
  
-# Using emmy CL scheme
+# Example usage
  
-Let's say University issues to each student a credential where the following attributes are written: name, gender, age,
-student status (undergraduate/graduate). University has its own public and secret key and plays the role of organization
-(when a student connects to the University, a new `Org` from `crypto/cl/org.go` is instantiated and 
-responsible for issuing a credential).
+Let's say University issues a credential containing the following attributes: 
+* name,
+* gender,
+* age,
+* student status (undergraduate/graduate),
+
+to each student.
+
+University has its own key pair comprised of a public and secret key. It plays the role of an organization, meaning that when a student connects to the University, a new `Org` from `anauth/cl/org.go` is instantiated behind the scenes, responsible for issuing the credential.
 
 First, a student needs to create a master secret key:
 
