@@ -1,6 +1,3 @@
-# Anonymous credentials
-
-## Introduction
 In anonymous credentials schemes, the user gets a *certificate (also credential)* 
 which contains sensitive data, for instance personal data (name, gender, 
 nationality, age ... ). 
