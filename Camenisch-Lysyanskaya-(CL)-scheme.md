@@ -59,52 +59,32 @@ In order to use anonymous credentials for authentication, each student needs to 
     ```
 3. The student fills in her data into the `rawCred` she obtained from the university's server. The raw credential is configured in a way that prevents the student from setting attributes unsupported by the university, or from setting values of unknown types for supported attributes (thus error handling must always be in place).
     ```go
-     name, _ := rc.GetAttr("name") // handle error
-     _ = name.UpdateValue("Jane")  // handle error
+     name, _ := rawCred.GetAttr("name") // handle error
+     _ = name.UpdateValue("Jane")       // handle error
     
-     gender, _ := rc.GetAttr("gender") // handle error
-     _ = gender.UpdateValue("F")       // handle error
+     gender, _ := rawCred.GetAttr("gender") // handle error
+     _ = gender.UpdateValue("F")            // handle error
 
-     age, _ := rc.GetAttr("age") // handle error
-     _ = age.UpdateValue(50)     // handle error
+     age, _ := rawCred.GetAttr("age") // handle error
+     _ = age.UpdateValue(50)          // handle error
 	
-     status, _ := rc.GetAttr("status")   // handle error
-     _ = status.UpdateValue("graduated") // handle error
+     status, _ := rawCred.GetAttr("status")   // handle error
+     _ = status.UpdateValue("graduated")      // handle error
 	
     ```
-4. The student creates an instance of `cl.CredManager` that will manage the anonymous credential.
-
-Now let's say variables `name`, `gender`, `age`, `studentStatus` contain big integer (`*big.Int`) representations for name, gender,
-age, studentStatus (different types of attributes will be supported in the future - string, date, enum). 
-A student now creates `CredentialManager` which will interact with `Org` to obtain a credential (see test code 
-in `client/cl_test.go`):
-
-```
-knownAttrs := []*big.Int{name, gender, age, studentStatus}
-committedAttrs := []*big.Int{}
-hiddenAttrs := []*big.Int{}
-credManager, err := cl.NewCredManager(params, pubKey, masterSecret, knownAttrs, committedAttrs,
-    hiddenAttrs)
-```
-
-Note that `committedAttrs` and `hiddentAttrs` are empty - these are needed for attributes for which the organization
-should know only commitments or nothing at all.
-
-Student now asks for credential:
-
-```
-cred, err := client.IssueCredential(credManager)
-```
-
-Now a student has a credential which can be used to connect to other organizations or to prove them some claims. For 
-example there might be a shop which has a special discount for graduate students. The shop should run its own emmy
-server and act as organization which accepts University credentials. A student can reveal only the student status and 
-nothing else when buying in this shop. After `client` (connection to the shop server) and `credManager` are created:
-
-```
-revealedKnownAttrsIndices := []int{3} // reveal only the fourth attribute (student status)
-revealedCommitmentsOfAttrsIndices := []int{}
-
-proved, err := client.ProveCredential(credManager, cred, knownAttrs, revealedKnownAttrsIndices,
-    revealedCommitmentsOfAttrsIndices)
-```
+4. The student creates a credential manager that will manage the anonymous credential.
+    ```go
+    credManager, _ := cl.NewCredManager(schemeParams, pubKey, secret, rc) // handle error
+    ```
+5. Finally, the student can now contact university's server to obtain the anonymous credential.
+    ```go
+    cred, _ := client.IssueCredential(credManager, regKey) // handle error
+    ```
+    Note that `regKey` stands for registration key. It is a piece of data given by the university to the student,
+    that was generated with the sole purpose of allowing the student to obtain the credential.
+6. The student can now use this credential to authenticate himself with the university's services asking for the values associated with specific attributes from the credential (for instance name and age). In general, he can use the same credential to authenticate with other organizations, for instance a shop offering discounts to students. In the second case the shop would run its own server and act as organization which accepts University credentials. A student in this case can reveal only the student status and  nothing else when buying in this shop.
+    ```go
+    revealedAttrs := []string{"name", "age"} // or "status" for authenticating with the shop, not university
+    sessKey, _ := client.ProveCredential(credManager, cred, revealedAttrs)
+    ```
+    Note that `sessKey` stands for session key, and it may be used as a cookie by the apps integrating anonymous authentication schemes with emmy, as a means of signifying that the session was successfully authenticated.
