@@ -12,7 +12,7 @@ of the data contained in the certificate.
 With anonymous credentials, service providers cannot map/link the users even if
 they combine their databases.
  
-## Anonymous credentials use-cases
+## Use-cases
 While anonymity is obviously a must in use-cases like _e-voting_, it might gradually become more
 important in scenarios like: 
 
