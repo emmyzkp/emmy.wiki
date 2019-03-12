@@ -30,7 +30,32 @@ to each student.
 University has its own key pair comprised of a public and secret key. It plays the role of an organization, meaning that when a student connects to the University, a new `Org` from `anauth/cl/org.go` is instantiated behind the scenes, responsible for issuing the credential.
 
 ## Setting up the server 
-University needs to set up a server.
+University needs to set up a server. To configure the server, it first needs to provide attribute specification for the anonymous credentials, i.e. which attributes it accepts, what are their types, and whether they are **known** (the server learns their values), **committed** (the server learns committments to their values), or **hidden** (the server learns nothing about their values at all).
+
+The University sets up the attribute specification in a YAML file following the format below:
+```yaml
+attributes:
+  name:
+    type: "string"
+  gender:
+    type: "string"
+  age:
+    type: "int64"
+  status:
+    type: "string"
+    known: "false" # is not known, but not hidden, i.e. it is committed
+``` 
+It puts this file into `~/.emmy/config.yml` and then runs the following command to generate its key pair:
+
+```bash
+$ emmy generate cl --known 3 --committed 1
+``` 
+Note that the values of `--known` and `--committed` must be aligned with the attribute specification above (we have 3 known attributes: _name_, _gender_ and _age_, and 1 committed attribute: _status_)
+
+Then, the organization can start the server for management of anonymous credentials according to the CL scheme:
+```bash
+$ emmy server cl # other configuration options ommitted here, see 'emmy server --help'
+``` 
 
 ## Setting up the client
 In order to use anonymous credentials for authentication, each student needs to set up the client in order to communicate with university's server.
